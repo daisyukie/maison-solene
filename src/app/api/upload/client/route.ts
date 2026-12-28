@@ -1,11 +1,9 @@
 import { handleUpload, type HandleUploadBody } from '@vercel/blob/client'
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
+import { isAdmin } from '@/lib/adminSession'
 
 export async function POST(request: Request): Promise<NextResponse> {
-  const cookieStore = await cookies()
-  const token = cookieStore.get('admin_session')?.value
-  if (token !== 'authenticated') {
+  if (!(await isAdmin())) {
     return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
   }
 

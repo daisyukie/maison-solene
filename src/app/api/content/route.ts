@@ -1,22 +1,20 @@
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
+import { isAdmin } from '@/lib/adminSession'
 import { getSiteContent, saveSiteContent } from '@/lib/contentStore'
 
 export async function GET() {
-  const content = getSiteContent()
+  const content = await getSiteContent()
   return NextResponse.json(content)
 }
 
 export async function POST(request: Request) {
-  const cookieStore = await cookies()
-  const token = cookieStore.get('admin_session')?.value
-  if (token !== 'authenticated') {
+  if (!(await isAdmin())) {
     return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
   }
 
   try {
     const updatedContent = await request.json()
-    saveSiteContent(updatedContent)
+    await saveSiteContent(updatedContent)
     return NextResponse.json({ success: true, content: updatedContent })
   } catch (err) {
     console.error('Error saving content:', err)

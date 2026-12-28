@@ -1,5 +1,7 @@
 import fs from 'fs'
 import path from 'path'
+import { getCloudflareContext } from '@opennextjs/cloudflare'
+import savedContent from '../../data/siteContent.json'
 import type { SiteContent } from '@/sanity/lib/types'
 
 const DATA_FILE_PATH = path.join(process.cwd(), 'data', 'siteContent.json')
@@ -179,7 +181,35 @@ let inMemoryContent: SiteContent | null = null
 const PRIMARY_PATH = path.join(process.cwd(), 'data', 'siteContent.json')
 const FALLBACK_PATH = path.join('/tmp', 'siteContent.json')
 
-export function getSiteContent(): SiteContent {
+const KV_KEY = 'siteContent'
+
+type ContentKV = {
+  get(key: string, type: 'json'): Promise<Partial<SiteContent> | null>
+  put(key: string, value: string): Promise<void>
+}
+
+/** Em Workers não existe disco: o conteúdo editado no painel fica no KV. */
+function contentKV(): ContentKV | null {
+  try {
+    const env = getCloudflareContext().env as unknown as { SITE_CONTENT?: ContentKV }
+    return env.SITE_CONTENT ?? null
+  } catch {
+    return null
+  }
+}
+
+export async function getSiteContent(): Promise<SiteContent> {
+  const kv = contentKV()
+  if (kv) {
+    const base = { ...DEFAULT_SITE_CONTENT, ...(savedContent as unknown as Partial<SiteContent>) }
+    try {
+      return { ...base, ...(await kv.get(KV_KEY, 'json')) }
+    } catch (err) {
+      console.error('Error reading content from KV:', err)
+      return base
+    }
+  }
+
   if (inMemoryContent) return inMemoryContent
   try {
     if (fs.existsSync(PRIMARY_PATH)) {
@@ -200,7 +230,13 @@ export function getSiteContent(): SiteContent {
   return inMemoryContent
 }
 
-export function saveSiteContent(content: SiteContent): void {
+export async function saveSiteContent(content: SiteContent): Promise<void> {
+  const kv = contentKV()
+  if (kv) {
+    await kv.put(KV_KEY, JSON.stringify(content))
+    return
+  }
+
   inMemoryContent = content
   try {
     const dir = path.dirname(PRIMARY_PATH)

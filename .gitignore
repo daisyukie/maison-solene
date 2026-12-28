@@ -16,3 +16,8 @@ node_modules
 # OS
 .DS_Store
 Thumbs.db
+
+# cloudflare
+.open-next/
+.wrangler/
+.dev.vars

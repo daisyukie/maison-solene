@@ -1,13 +1,11 @@
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
+import { isAdmin } from '@/lib/adminSession'
 import { put } from '@vercel/blob'
 import { writeFile, mkdir } from 'fs/promises'
 import path from 'path'
 
 export async function POST(request: Request) {
-  const cookieStore = await cookies()
-  const token = cookieStore.get('admin_session')?.value
-  if (token !== 'authenticated') {
+  if (!(await isAdmin())) {
     return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
   }
 
@@ -31,6 +29,7 @@ export async function POST(request: Request) {
 
     // 2. Try local disk upload (development / local server)
     try {
+      if (process.env.NODE_ENV === 'production') throw new Error('Sem disco em produção')
       const bytes = await file.arrayBuffer()
       const buffer = Buffer.from(bytes)
       const uploadsDir = path.join(process.cwd(), 'public', 'uploads')
