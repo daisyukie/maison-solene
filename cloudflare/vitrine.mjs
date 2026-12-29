@@ -43,7 +43,7 @@ function montar(copia, origem, metodo) {
 
 // O pedido que monta a cópia não leva nada do visitante: nem cookie, nem idioma,
 // nem cabeçalho forjado. O que sai serve para qualquer pessoa.
-const limpo = (url) => new Request(`${url.origin}${url.pathname}`, { headers: { accept: '*/*', 'user-agent': NAVEGADOR, 'x-forwarded-host': url.host, 'x-forwarded-proto': 'https' } });
+const limpo = (url) => new Request(`${url.origin}${url.pathname}`, { redirect: 'manual', headers: { accept: '*/*', 'user-agent': NAVEGADOR, 'x-forwarded-host': url.host, 'x-forwarded-proto': 'https' } });
 
 function guardavel(resposta) {
   if (![200, 307, 308].includes(resposta.status) || resposta.headers.has('set-cookie')) return false;
