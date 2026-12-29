@@ -206,6 +206,8 @@ export async function getSiteContent(): Promise<SiteContent> {
       return { ...base, ...(await kv.get(KV_KEY, 'json')) }
     } catch (err) {
       console.error('Error reading content from KV:', err)
+      // A página montada com o texto de reserva não é guardada. Ver cloudflare/vitrine.mjs.
+      ;(globalThis as { CONTEUDO_PROVISORIO?: object }).CONTEUDO_PROVISORIO = {}
       return base
     }
   }

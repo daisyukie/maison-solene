@@ -22,16 +22,19 @@
   ],
   // Freio de tentativas por visitante (grátis). Ver cloudflare/limites.mjs.
   "ratelimits": [
+    { "name": "LIMITE_VITRINE", "namespace_id": "305", "simple": { "limit": 1, "period": 60 } },
     { "name": "LIMITE_LOGIN", "namespace_id": "104", "simple": { "limit": 10, "period": 60 } },
     { "name": "LIMITE_PUBLICO", "namespace_id": "204", "simple": { "limit": 40, "period": 60 } }
   ],
   // R2: a ativação (tavola/docs/r2/README.md) tira os comentários das linhas abaixo.
   // R2 "r2_buckets": [{ "binding": "MIDIA", "bucket_name": "midia-maison-solene" }],
   // R2 "vars": { "MIDIA_ENDERECO": "/midia", "MIDIA_LIMITE_MB": "1000", "MIDIA_ENVIOS_DIA": "200" },
+  "version_metadata": { "binding": "VERSAO" },
   "observability": {
     "enabled": true
   },
   "kv_namespaces": [
+    { "binding": "VITRINE", "id": "c2eef0efb5064b0ba7feee3199ed3658" },
     {
       "binding": "SITE_CONTENT",
       "id": "8cf1826f67d143ee81679449df415fd3"
