@@ -22,7 +22,8 @@
   },
   "kv_namespaces": [
     {
-      "binding": "SITE_CONTENT"
+      "binding": "SITE_CONTENT",
+      "id": "8cf1826f67d143ee81679449df415fd3"
     }
   ]
 }
