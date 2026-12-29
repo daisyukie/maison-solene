@@ -1,3 +1,16 @@
 {
-  "framework": "nextjs"
+  "framework": "nextjs",
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "maison-solene.vercel.app"
+        }
+      ],
+      "destination": "https://maison-solene.excover.workers.dev/$1",
+      "statusCode": 307
+    }
+  ]
 }
