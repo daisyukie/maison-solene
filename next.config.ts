@@ -1,6 +1,6 @@
 import type { NextConfig } from 'next'
 
-// Só o build do Cloudflare (cf:build) troca o Vercel Blob pelo R2. Ver cloudflare/blob.mjs.
+// Com o R2 ligado (tavola/docs/r2), o build do Cloudflare troca o Vercel Blob por ele.
 const midiaNoR2: Record<string, string | { browser: string; default: string }> = process.env.MIDIA_R2
   ? {
       '@vercel/blob': './cloudflare/blob.mjs',
