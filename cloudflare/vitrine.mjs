@@ -34,7 +34,8 @@ function montar(copia, origem, metodo) {
   if (copia.nonce) {
     // A política de segurança exige um código novo por resposta: o da cópia é trocado aqui.
     const novo = btoa(crypto.randomUUID());
-    h.set('content-security-policy', h.get('content-security-policy').replaceAll(copia.nonce, novo));
+    // Além da política, o cabeçalho Link (pré-carregamento de fontes) repete o código.
+    for (const [nome, valor] of copia.cabecalhos) if (valor.includes(copia.nonce)) h.set(nome, valor.replaceAll(copia.nonce, novo));
     if (corpo) corpo = new TextDecoder().decode(corpo).replaceAll(copia.nonce, novo);
   }
   return new Response(corpo, { status: copia.status, headers: h });
