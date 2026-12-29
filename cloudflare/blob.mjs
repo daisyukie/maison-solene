@@ -1,7 +1,7 @@
 // Mesmas funções de @vercel/blob e @vercel/blob/client (lado do servidor) sobre
 // o R2. Só o build do Cloudflare troca a biblioteca por este arquivo.
 // Cópia de tavola/docs/r2/modelo. Não editar no projeto.
-import { ErroMidia, assinar, balde, conferir, conteudoConfere, enderecoDe, reservar, tipoAceito, validarChave } from './midia.mjs';
+import { ErroMidia, assinar, balde, conferir, conteudoConfere, enderecoDe, liberar, reservar, tipoAceito, validarChave } from './midia.mjs';
 
 const env = () => globalThis.MIDIA_ENV;
 const comSufixo = (nome) => nome.replace(/(\.[^./]+)?$/, (ext) => `-${crypto.randomUUID().replaceAll('-', '').slice(0, 20)}${ext}`);
@@ -12,8 +12,9 @@ export async function put(pathname, corpo, opcoes = {}) {
   const tipo = (opcoes.contentType || corpo?.type || '').toLowerCase().split(';')[0];
   const bytes = new Uint8Array(await new Response(corpo).arrayBuffer());
   if (!tipoAceito(tipo) || !conteudoConfere(bytes, tipo)) throw new ErroMidia('Esse formato não é aceito.', 415);
-  await reservar(env(), bytes.byteLength);
+  await reservar(env(), chave, bytes.byteLength);
   const gravado = await bucket.put(chave, bytes, { httpMetadata: { contentType: tipo }, ...(opcoes.allowOverwrite ? {} : { onlyIf: { etagDoesNotMatch: '*' } }) });
+  if (!gravado) await liberar(env(), chave);
   if (!gravado) throw new ErroMidia('Já existe um arquivo com esse nome.', 409);
   return { url: enderecoDe(env(), chave), downloadUrl: enderecoDe(env(), chave), pathname: chave, contentType: tipo };
 }

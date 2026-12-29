@@ -45,29 +45,17 @@ export function enderecoDe(env, chave) {
 }
 export const tipoAceito = (tipo, aceitos) => TIPO_SEGURO.test(tipo) && (!aceitos?.length || aceitos.some((a) => a === tipo || (a.endsWith('/*') && tipo.startsWith(a.slice(0, -1)))));
 
-export async function medirUso(bucket) {
-  const hoje = new Date().toISOString().slice(0, 10);
-  const uso = { bytes: 0, arquivos: 0, hoje: 0 };
-  let cursor;
-  do {
-    const pagina = await bucket.list({ cursor });
-    for (const o of pagina.objects) {
-      uso.bytes += o.size; uso.arquivos += 1;
-      if (new Date(o.uploaded).toISOString().slice(0, 10) === hoje) uso.hoje += 1;
-    }
-    cursor = pagina.truncated ? pagina.cursor : undefined;
-  } while (cursor);
-  return uso;
+/** Pede licença ao guarda central antes de gravar (tavola/docs/r2/guarda). Sem resposta dele, não grava. */
+export async function reservar(env, chave, tamanho) {
+  balde(env);
+  if (env.MIDIA_ORIGEM) throw new ErroMidia('O envio de arquivos por este endereço será liberado na virada do site. Até lá, use o painel atual.', 423);
+  if (!env.GUARDA) throw new ErroMidia('Armazenamento de mídia ainda não ativado.', 503);
+  let r;
+  try { r = await env.GUARDA.autorizar(env.MIDIA_PROJETO, chave, tamanho); } catch (erro) { console.error('guarda', erro); throw new ErroMidia('Não foi possível conferir o espaço disponível. Tente de novo em instantes.', 503); }
+  if (!r?.ok) throw new ErroMidia(r?.motivo ?? 'Envio não autorizado.', r?.status ?? 503);
 }
-/** Recusa o envio antes de gravar. A soma dos limites dos projetos fica abaixo da franquia do R2. */
-export async function reservar(env, tamanho) {
-  const limite = Number(env.MIDIA_LIMITE_MB || 500) * MB;
-  const porDia = Number(env.MIDIA_ENVIOS_DIA || 200);
-  const uso = await medirUso(balde(env));
-  if (uso.bytes + tamanho > limite) throw new ErroMidia('O espaço de mídia deste site está cheio. Apague arquivos sem uso antes de enviar outro.', 507);
-  if (uso.hoje >= porDia) throw new ErroMidia('Limite de envios de hoje atingido. Tente novamente amanhã.', 429);
-  return uso;
-}
+/** Devolve o espaço de um envio que não vingou. Se falhar, a reserva vence sozinha em 7 dias. */
+export const liberar = (env, chave) => env.GUARDA?.liberar(env.MIDIA_PROJETO, chave).catch(() => {});
 
 /** O conteúdo precisa ser do tipo declarado: a extensão e o navegador podem mentir. */
 export function conteudoConfere(bytes, tipo) {
@@ -154,17 +142,18 @@ async function receber(request, env, url) {
     if (!tipoAceito(tipo, t.tipos)) throw new ErroMidia('Esse formato não é aceito.', 415);
     if (!(tamanho > 0) || tamanho > t.max) throw new ErroMidia(`Arquivo maior que o limite de ${Math.floor(t.max / MB)} MB.`, 413);
     if (await bucket.head(t.chave)) throw new ErroMidia('Já existe um arquivo com esse nome.', 409);
-    await reservar(env, tamanho);
+    await reservar(env, t.chave, tamanho);
     const envio = await bucket.createMultipartUpload(t.chave, { httpMetadata: { contentType: tipo } });
     return json({ envio: envio.uploadId, parte: PARTE });
   }
-  if (pedido?.acao === 'cancelar') { await bucket.resumeMultipartUpload(t.chave, pedido.envio).abort(); return json({ ok: true }); }
+  if (pedido?.acao === 'cancelar') { await bucket.resumeMultipartUpload(t.chave, pedido.envio).abort(); await liberar(env, t.chave); return json({ ok: true }); }
   if (pedido?.acao !== 'concluir' || !Array.isArray(pedido.partes)) throw new ErroMidia('Pedido inválido.');
   const objeto = await bucket.resumeMultipartUpload(t.chave, pedido.envio).complete(pedido.partes.map((p) => ({ partNumber: Number(p.partNumber), etag: String(p.etag) })));
   const inicio = await bucket.get(t.chave, { range: { offset: 0, length: 64 } });
   const tipo = inicio.httpMetadata?.contentType ?? '';
   if (objeto.size > t.max || !conteudoConfere(new Uint8Array(await inicio.arrayBuffer()), tipo)) {
     await bucket.delete(t.chave); // só o arquivo recusado, que acabou de chegar
+    await liberar(env, t.chave);
     throw new ErroMidia('O conteúdo do arquivo não corresponde ao formato.', 415);
   }
   const blob = { url: enderecoDe(env, t.chave), downloadUrl: enderecoDe(env, t.chave), pathname: t.chave, contentType: tipo, size: objeto.size };
@@ -196,4 +185,14 @@ export function traduzirMidia(valor) {
   if (!endereco || valor == null) return valor;
   const base = `${endereco}/`;
   return typeof valor === 'string' ? valor.replace(BLOB, base) : JSON.parse(JSON.stringify(valor).replace(BLOB, base));
+}
+/**
+ * O inverso, para gravar. Até a virada o site da Vercel lê o mesmo banco e não conhece /midia/,
+ * então o endereço original volta. MIDIA_ORIGEM só existe nesse período.
+ */
+export function guardarMidia(valor) {
+  const origem = globalThis.MIDIA_ENV?.MIDIA_ORIGEM;
+  if (!origem || valor == null) return valor;
+  const voltar = (t) => t.replace(/(?<![\w./-])\/midia\//g, `${origem}/`);
+  return typeof valor === 'string' ? voltar(valor) : JSON.parse(voltar(JSON.stringify(valor)));
 }

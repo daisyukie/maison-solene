@@ -15,6 +15,8 @@
     "binding": "ASSETS"
   },
   "services": [
+    // Autoriza cada envio e trava em 7 GB somando os seis sites. Ver tavola/docs/r2/guarda.
+    { "binding": "GUARDA", "service": "guarda-midia" },
     {
       "binding": "WORKER_SELF_REFERENCE",
       "service": "maison-solene"
@@ -27,8 +29,8 @@
     { "name": "LIMITE_PUBLICO", "namespace_id": "204", "simple": { "limit": 40, "period": 60 } }
   ],
   // R2: a ativação (tavola/docs/r2/README.md) tira os comentários das linhas abaixo.
-  // R2 "r2_buckets": [{ "binding": "MIDIA", "bucket_name": "midia-maison-solene" }],
-  // R2 "vars": { "MIDIA_ENDERECO": "/midia", "MIDIA_LIMITE_MB": "1000", "MIDIA_ENVIOS_DIA": "200" },
+  "r2_buckets": [{ "binding": "MIDIA", "bucket_name": "midia-maison-solene" }],
+  "vars": { "MIDIA_ENDERECO": "/midia", "MIDIA_PROJETO": "maison-solene" },
   "version_metadata": { "binding": "VERSAO" },
   "observability": {
     "enabled": true
