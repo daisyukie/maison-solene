@@ -1,13 +1,8 @@
 import { NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
-
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'BitchPls123@'
+import { isAdmin, newSessionCookie, passwordMatches } from '@/lib/adminSession'
 
 export async function GET() {
-  const cookieStore = await cookies()
-  const token = cookieStore.get('admin_session')?.value
-  const isAuthenticated = token === 'authenticated'
-  return NextResponse.json({ authenticated: isAuthenticated })
+  return NextResponse.json({ authenticated: await isAdmin() })
 }
 
 export async function POST(request: Request) {
@@ -21,17 +16,9 @@ export async function POST(request: Request) {
       return response
     }
 
-    if (password === ADMIN_PASSWORD) {
+    if (passwordMatches(password)) {
       const response = NextResponse.json({ success: true })
-      response.cookies.set({
-        name: 'admin_session',
-        value: 'authenticated',
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 60 * 60 * 24 * 7, // 7 days
-        path: '/',
-      })
+      response.cookies.set(newSessionCookie())
       return response
     }
 
