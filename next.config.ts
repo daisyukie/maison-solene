@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
         // Endereço de testes do Cloudflare: fora do Google.
         source: '/:path*',
         has: [{ type: 'host', value: '.*\\.workers\\.dev' }],
-        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+        headers: [{ key: 'X-Robots-Tag', value: 'all' }],
       },
     ]
   },
