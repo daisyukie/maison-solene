@@ -25,6 +25,8 @@ export async function POST(request: Request): Promise<NextResponse> {
             'video/quicktime',
             'video/x-matroska',
           ],
+          maximumSizeInBytes: 100 * 1024 * 1024,
+          addRandomSuffix: true,
           tokenPayload: JSON.stringify({ uploadedAt: Date.now() }),
         }
       },

@@ -4,7 +4,7 @@
   // Só o endereço principal fica público, sem um por versão.
   "workers_dev": true,
   "preview_urls": false,
-  "main": ".open-next/worker.js",
+  "main": "cloudflare/index.mjs",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": [
     "nodejs_compat",
@@ -20,6 +20,14 @@
       "service": "maison-solene"
     }
   ],
+  // Freio de tentativas por visitante (grátis). Ver cloudflare/limites.mjs.
+  "ratelimits": [
+    { "name": "LIMITE_LOGIN", "namespace_id": "104", "simple": { "limit": 10, "period": 60 } },
+    { "name": "LIMITE_PUBLICO", "namespace_id": "204", "simple": { "limit": 40, "period": 60 } }
+  ],
+  // R2: a ativação (tavola/docs/r2/README.md) tira os comentários das linhas abaixo.
+  // R2 "r2_buckets": [{ "binding": "MIDIA", "bucket_name": "midia-maison-solene" }],
+  // R2 "vars": { "MIDIA_ENDERECO": "/midia", "MIDIA_LIMITE_MB": "1000", "MIDIA_ENVIOS_DIA": "200" },
   "observability": {
     "enabled": true
   },
